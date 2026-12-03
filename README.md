@@ -11,7 +11,7 @@ See what your coding agents are doing without leaving tmux.
 | 💤 | idle |
 | 🔄 | headless Claude work |
 
-Claude Code, Codex, and OpenCode publish lifecycle events directly to the tmux pane. No polling, daemon, or state files.
+The plugin reads Codex activity from the pane title and uses lifecycle hooks for Claude Code and OpenCode. It needs no polling or background service of its own.
 
 ## Install
 
@@ -34,17 +34,25 @@ claude plugin install tmux-agent-icons@tmux-agent-icons
 
 ### Codex
 
-Codex removed plugin-provided hooks, so this integration installs a config hooks file plus a helper:
+The tmux plugin reads Codex's default terminal title as soon as `codex` is running in a pane. If you customize the title, keep `activity` first and leave progress animations enabled.
+
+For a Codex setup without activity in its title, you can use the hook integration. Add this to your tmux config.
+
+```tmux
+set -g @tmux_agent_icons_codex_source hooks
+```
+
+Install the helper and hook definitions. If you already have a `~/.codex/hooks.json`, merge the entries into it.
 
 ```sh
 raw=https://raw.githubusercontent.com/josephgardner/tmux-agent-icons/main
 mkdir -p ~/.local/bin ~/.codex
 curl -fsSL "$raw/tmux-agent-state.sh" -o ~/.local/bin/tmux-agent-state
 chmod +x ~/.local/bin/tmux-agent-state
-curl -fsSL "$raw/codex-hooks.json" -o ~/.codex/hooks.json
+curl -fsSL "$raw/codex-hooks.json" -o ~/.codex/tmux-agent-icons-hooks.json
 ```
 
-Run `/hooks` once to review and trust the hooks.
+For a new hook setup, rename the downloaded file to `~/.codex/hooks.json`. Run `/hooks` to review and trust the hooks. Launch `codex --no-daemon` when using this mode so the hooks inherit the originating terminal's tmux environment.
 
 ### OpenCode
 
@@ -67,7 +75,7 @@ Adjust the path if TPM installs plugins elsewhere. If you already use that hook,
 
 ## How it works
 
-Each integration writes a pane-local tmux option (`@claude_state`, `@codex_state`, or `@opencode_state`). The tmux plugin turns those values into icons in the window list, including multiple agent panes in one window.
+The tmux plugin renders a status icon for each agent pane in a window. For Codex it reads tmux's `pane_title`, which the terminal client updates independently of the shared app-server. Claude Code, OpenCode, and Codex in hook mode write pane-local tmux options (`@claude_state`, `@opencode_state`, and `@codex_state`).
 
 Claude's non-interactive `-p`/SDK sessions use `@claude_post`, so background work cannot overwrite the interactive session's state.
 
